@@ -1,0 +1,90 @@
+#!/bin/sh
+# Launch the DataForSEO MCP server on a Node that can actually run it.
+#
+# The server calls global fetch(), which only exists in Node 18+. On a machine
+# where an older Node comes first on PATH (very common with nvm), a bare `npx`
+# launch succeeds, registers all its tools, and then fails every single tool
+# call with "fetch is not defined" — the server looks healthy right up until
+# you use it. So rather than trusting PATH, search for a Node >= 18 explicitly.
+#
+# stdout is the MCP JSON-RPC channel and must stay clean: every diagnostic and
+# subprocess log here is deliberately redirected to stderr.
+
+set -eu
+
+PKG_NAME="dataforseo-mcp-server"
+PKG_VERSION="${DATAFORSEO_MCP_VERSION:-2.9.11}"
+DATA_DIR="${CLAUDE_PLUGIN_DATA:-$HOME/.claude/plugins/data/dataforseo}"
+
+node_major() {
+    [ -x "$1" ] || return 1
+    "$1" -e 'process.stdout.write(process.versions.node.split(".")[0])' 2>/dev/null
+}
+
+# PATH first (respects the user's chosen Node), then common install locations.
+node_candidates() {
+    IFS=:
+    for dir in $PATH; do
+        [ -n "$dir" ] && [ -x "$dir/node" ] && printf '%s\n' "$dir/node"
+    done
+    unset IFS
+    for n in "$HOME"/.nvm/versions/node/*/bin/node \
+             /opt/homebrew/bin/node \
+             /usr/local/bin/node \
+             "$HOME"/.local/bin/node \
+             /usr/bin/node; do
+        [ -x "$n" ] && printf '%s\n' "$n"
+    done
+}
+
+NODE=""
+for candidate in $(node_candidates); do
+    major=$(node_major "$candidate" || true)
+    case "$major" in
+        '' | *[!0-9]*) continue ;;
+    esac
+    if [ "$major" -ge 18 ]; then
+        NODE="$candidate"
+        break
+    fi
+done
+
+if [ -z "$NODE" ]; then
+    cat >&2 <<'EOF'
+dataforseo plugin: no Node.js 18 or newer found.
+
+The DataForSEO MCP server uses fetch(), which requires Node 18+. Install a
+current Node from https://nodejs.org (or `brew install node`), then restart
+Claude Code.
+
+If you have Node 18+ installed via nvm but still see this, the plugin searched
+your PATH and ~/.nvm/versions/node/*/bin/node without finding it.
+EOF
+    exit 1
+fi
+
+# Install the server once into the plugin's persistent data directory, which
+# survives plugin updates. This avoids npx re-resolving the package on every
+# session start and pins an exact version.
+SERVER="$DATA_DIR/node_modules/$PKG_NAME/build/main/main/index.js"
+
+if [ ! -f "$SERVER" ] || [ "$(cat "$DATA_DIR/.installed-version" 2>/dev/null || true)" != "$PKG_VERSION" ]; then
+    mkdir -p "$DATA_DIR"
+    # A private package.json keeps npm from walking up and adopting some
+    # unrelated project's configuration.
+    [ -f "$DATA_DIR/package.json" ] || printf '%s\n' '{"name":"dataforseo-mcp-runtime","private":true}' > "$DATA_DIR/package.json"
+
+    echo "dataforseo plugin: installing $PKG_NAME@$PKG_VERSION (first run only)..." >&2
+    if ! (cd "$DATA_DIR" && PATH="$(dirname "$NODE"):$PATH" npm install --silent --no-fund --no-audit "$PKG_NAME@$PKG_VERSION" >&2); then
+        echo "dataforseo plugin: npm install failed. Check your network connection and try restarting Claude Code." >&2
+        exit 1
+    fi
+    printf '%s' "$PKG_VERSION" > "$DATA_DIR/.installed-version"
+fi
+
+if [ -z "${DATAFORSEO_USERNAME:-}" ] || [ -z "${DATAFORSEO_PASSWORD:-}" ]; then
+    echo "dataforseo plugin: credentials are not set. Run /plugin and reconfigure the dataforseo plugin, then restart Claude Code." >&2
+    exit 1
+fi
+
+exec "$NODE" "$SERVER"

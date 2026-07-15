@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "dataforseo": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/bin/dataforseo-mcp",
+      "env": {
+        "DATAFORSEO_USERNAME": "${user_config.username}",
+        "DATAFORSEO_PASSWORD": "${user_config.password}",
+        "ENABLED_MODULES": "${user_config.enabled_modules}"
+      }
+    }
+  }
+}

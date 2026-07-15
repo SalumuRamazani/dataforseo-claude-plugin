@@ -1,0 +1,15 @@
+{
+  "name": "seo-tools",
+  "description": "SEO and search data tools for Claude Code.",
+  "owner": {
+    "name": "Salumu Yvon Ramazani",
+    "url": "https://github.com/SalumuRamazani"
+  },
+  "plugins": [
+    {
+      "name": "dataforseo",
+      "source": "./plugins/dataforseo",
+      "description": "DataForSEO API access in Claude Code: live Google SERPs, keyword volume and CPC, and DataForSEO Labs data. Prompts for credentials on install and stores them in your system keychain."
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "name": "dataforseo",
+  "description": "DataForSEO API access in Claude Code: live Google SERPs, keyword volume and CPC, and DataForSEO Labs data (ranked keywords, competitors, keyword ideas). Prompts for your API credentials on install and stores them in your system keychain.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Salumu Yvon Ramazani"
+  },
+  "homepage": "https://github.com/SalumuRamazani/dataforseo-claude-plugin",
+  "repository": "https://github.com/SalumuRamazani/dataforseo-claude-plugin",
+  "license": "MIT",
+  "keywords": ["seo", "dataforseo", "serp", "keyword-research", "mcp"],
+  "userConfig": {
+    "username": {
+      "type": "string",
+      "title": "DataForSEO login",
+      "description": "The email you sign in to DataForSEO with. Find it at https://app.dataforseo.com/api-access",
+      "required": true
+    },
+    "password": {
+      "type": "string",
+      "title": "DataForSEO API password",
+      "description": "Your API password from https://app.dataforseo.com/api-access — NOT your website login password. They are different, and using the account password returns a 40100 error.",
+      "sensitive": true,
+      "required": true
+    },
+    "enabled_modules": {
+      "type": "string",
+      "title": "Enabled modules",
+      "description": "Comma-separated DataForSEO modules to load. Fewer modules means fewer tools competing for Claude's attention. Options: SERP, KEYWORDS_DATA, DATAFORSEO_LABS, ONPAGE, BACKLINKS, BUSINESS_DATA, DOMAIN_ANALYTICS, CONTENT_ANALYSIS, MERCHANT, AI_OPTIMIZATION",
+      "default": "SERP,KEYWORDS_DATA,DATAFORSEO_LABS"
+    }
+  }
+}
